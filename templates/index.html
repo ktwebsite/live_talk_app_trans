@@ -1,0 +1,291 @@
+<!-- <!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>AI営業ロープレ (安定版)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .chat-box { height: 400px; overflow-y: auto; background: #f9f9f9; padding: 20px; border-radius: 10px; border: 1px solid #ddd; }
+        .bubble { padding: 10px 15px; border-radius: 15px; margin-bottom: 10px; max-width: 80%; }
+        .user { background: #007bff; color: white; align-self: flex-end; margin-left: auto; }
+        .ai { background: #e9ecef; color: black; align-self: flex-start; margin-right: auto; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container py-5">
+    <h2 class="text-center mb-4">🎤 営業ロープレ (安定版)</h2>
+    
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-body">
+                    <div id="chatArea" class="chat-box d-flex flex-column mb-3">
+                        <div class="text-center text-muted mt-5">「録音開始」を押して話しかけてください</div>
+                    </div>
+
+                    <div class="d-flex justify-content-center gap-2">
+                        <button id="recordBtn" class="btn btn-primary btn-lg rounded-pill px-4">
+                            🔴 録音開始
+                        </button>
+                        <button id="stopBtn" class="btn btn-warning btn-lg rounded-pill px-4 d-none">
+                            ⏹ 終了＆送信
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <button id="finishBtn" class="btn btn-danger w-100">商談を終了して評価を見る</button>
+                </div>
+            </div>
+
+            <div id="feedbackArea" class="mt-4 p-4 bg-white shadow rounded d-none">
+                <h4>📊 AIフィードバック</h4>
+                <div id="feedbackContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let mediaRecorder;
+    let audioChunks = [];
+    const recordBtn = document.getElementById('recordBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const chatArea = document.getElementById('chatArea');
+    const feedbackArea = document.getElementById('feedbackArea');
+
+    // ■ 録音開始
+    recordBtn.addEventListener('click', async () => {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        
+        mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            addBubble('User', '（音声送信中...）');
+            await sendAudio(audioBlob);
+        };
+
+        mediaRecorder.start();
+        recordBtn.classList.add('d-none');
+        stopBtn.classList.remove('d-none');
+    });
+
+    // ■ 録音停止＆送信
+    stopBtn.addEventListener('click', () => {
+        mediaRecorder.stop();
+        recordBtn.classList.remove('d-none');
+        stopBtn.classList.add('d-none');
+    });
+
+    // ■ サーバーへ送信＆AI回答
+    async function sendAudio(blob) {
+        const formData = new FormData();
+        formData.append('audio', blob);
+
+        try {
+            const res = await fetch('/talk', { method: 'POST', body: formData });
+            const data = await res.json();
+            
+            if (data.text) {
+                // 古い「送信中」バブルを消して、AIの返答を表示
+                addBubble('AI', data.text);
+                // ブラウザで読み上げ
+                speak(data.text);
+            }
+        } catch (e) {
+            console.error(e);
+            alert("エラーが発生しました: " + e);
+        }
+    }
+
+    // ■ 評価ボタン
+    document.getElementById('finishBtn').addEventListener('click', async () => {
+        feedbackArea.classList.remove('d-none');
+        document.getElementById('feedbackContent').innerText = "評価作成中...";
+        
+        const res = await fetch('/feedback', { method: 'POST' });
+        const data = await res.json();
+        document.getElementById('feedbackContent').innerHTML = marked.parse(data.feedback);
+    });
+
+    // 💬 チャット吹き出し追加
+    function addBubble(role, text) {
+        const div = document.createElement('div');
+        div.className = `bubble ${role === 'User' ? 'user' : 'ai'}`;
+        div.innerText = text;
+        chatArea.appendChild(div);
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // 🔊 ブラウザ読み上げ
+    function speak(text) {
+        const uttr = new SpeechSynthesisUtterance(text);
+        uttr.lang = "ja-JP"; // 日本語設定
+        window.speechSynthesis.speak(uttr);
+    }
+</script>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>AI営業ロープレ (音声読み上げ版)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .chat-box { height: 400px; overflow-y: auto; background: #f9f9f9; padding: 20px; border-radius: 10px; border: 1px solid #ddd; }
+        .bubble { padding: 10px 15px; border-radius: 15px; margin-bottom: 10px; max-width: 80%; }
+        .user { background: #007bff; color: white; align-self: flex-end; margin-left: auto; }
+        .ai { background: #e9ecef; color: black; align-self: flex-start; margin-right: auto; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container py-5">
+    <h2 class="text-center mb-4">🎤 AI営業ロープレ (音声あり)</h2>
+    
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-body">
+                    <div class="text-end mb-2">
+                        <button onclick="speak('音声のテストです。聞こえますか？')" class="btn btn-sm btn-outline-secondary">
+                            🔊 音量テスト
+                        </button>
+                    </div>
+
+                    <div id="chatArea" class="chat-box d-flex flex-column mb-3">
+                        <div class="text-center text-muted mt-5">「録音開始」を押して話しかけてください</div>
+                    </div>
+
+                    <div class="d-flex justify-content-center gap-2">
+                        <button id="recordBtn" class="btn btn-primary btn-lg rounded-pill px-4">
+                            🔴 録音開始
+                        </button>
+                        <button id="stopBtn" class="btn btn-warning btn-lg rounded-pill px-4 d-none">
+                            ⏹ 終了＆送信
+                        </button>
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <button id="finishBtn" class="btn btn-danger w-100">商談を終了して評価を見る</button>
+                </div>
+            </div>
+
+            <div id="feedbackArea" class="mt-4 p-4 bg-white shadow rounded d-none">
+                <h4>📊 AIフィードバック</h4>
+                <div id="feedbackContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let mediaRecorder;
+    let audioChunks = [];
+    const recordBtn = document.getElementById('recordBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const chatArea = document.getElementById('chatArea');
+    const feedbackArea = document.getElementById('feedbackArea');
+
+    // ページ読み込み時に音声リストを取得しておく（Chrome対策）
+    window.speechSynthesis.onvoiceschanged = () => {
+        console.log("Voices loaded");
+    };
+
+    // ■ 録音開始
+    recordBtn.addEventListener('click', async () => {
+        // AIが喋っていたら止める
+        window.speechSynthesis.cancel();
+
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        
+        mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            addBubble('User', '（音声送信中...）');
+            await sendAudio(audioBlob);
+        };
+
+        mediaRecorder.start();
+        recordBtn.classList.add('d-none');
+        stopBtn.classList.remove('d-none');
+    });
+
+    // ■ 録音停止＆送信
+    stopBtn.addEventListener('click', () => {
+        mediaRecorder.stop();
+        recordBtn.classList.remove('d-none');
+        stopBtn.classList.add('d-none');
+    });
+
+    // ■ サーバーへ送信＆AI回答
+    async function sendAudio(blob) {
+        const formData = new FormData();
+        formData.append('audio', blob);
+
+        try {
+            const res = await fetch('/talk', { method: 'POST', body: formData });
+            const data = await res.json();
+            
+            if (data.text) {
+                addBubble('AI', data.text);
+                // ★ここで喋らせる
+                speak(data.text);
+            }
+        } catch (e) {
+            console.error(e);
+            alert("エラー: " + e);
+        }
+    }
+
+    // ■ 評価ボタン
+    document.getElementById('finishBtn').addEventListener('click', async () => {
+        feedbackArea.classList.remove('d-none');
+        document.getElementById('feedbackContent').innerText = "評価作成中...";
+        
+        const res = await fetch('/feedback', { method: 'POST' });
+        const data = await res.json();
+        document.getElementById('feedbackContent').innerHTML = marked.parse(data.feedback);
+    });
+
+    // 💬 チャット吹き出し追加
+    function addBubble(role, text) {
+        const div = document.createElement('div');
+        div.className = `bubble ${role === 'User' ? 'user' : 'ai'}`;
+        div.innerText = text;
+        chatArea.appendChild(div);
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // 🔊 音声読み上げ関数 (改良版)
+    function speak(text) {
+        const synth = window.speechSynthesis;
+        const uttr = new SpeechSynthesisUtterance(text);
+        
+        // 日本語の声を探す
+        const voices = synth.getVoices();
+        const jaVoice = voices.find(v => v.lang.includes('ja') || v.name.includes('Japan'));
+        
+        if (jaVoice) {
+            uttr.voice = jaVoice;
+            uttr.lang = 'ja-JP';
+        }
+
+        // 速度と高さ（お好みで調整可）
+        uttr.rate = 1.0;  // 速さ (0.1 ~ 10)
+        uttr.pitch = 1.0; // 高さ (0 ~ 2)
+
+        synth.speak(uttr);
+    }
+</script>
+</body>
+</html>
